@@ -1,0 +1,60 @@
+{
+  "_note": "Repo Radar settings. Edit priority, tracked and discovery to fit your interests. New finds go to the review queue, never straight to tracking.",
+  "priority": {
+    "celzero/rethink-app": "Cybersecurity",
+    "cowrie/cowrie": "Cybersecurity",
+    "baking-bad/tzkt": "Tezos"
+  },
+  "tracked": {
+    "emanuele-f/PCAPdroid": "Cybersecurity",
+    "M66B/NetGuard": "Cybersecurity",
+    "nextdns/nextdns": "Cybersecurity",
+    "telekom-security/tpotce": "Cybersecurity",
+    "zeek/zeek": "Cybersecurity",
+    "VirusTotal/yara": "Cybersecurity",
+    "VirusTotal/yara-x": "Cybersecurity",
+    "greenbone/openvas-scanner": "Cybersecurity",
+    "baking-bad/pytezos": "Tezos",
+    "crytic/slither": "Web3 infrastructure",
+    "crytic/echidna": "Web3 infrastructure",
+    "foundry-rs/foundry": "Web3 infrastructure",
+    "rotki/rotki": "Web3 infrastructure",
+    "blockscout/blockscout": "Web3 infrastructure",
+    "DefiLlama/DefiLlama-Adapters": "Web3 infrastructure",
+    "wevm/viem": "Web3 infrastructure",
+    "blockchain-etl/ethereum-etl": "Web3 infrastructure"
+  },
+  "discovery": [
+    {"label": "Android privacy firewalls", "category": "Cybersecurity", "q": "topic:android topic:firewall"},
+    {"label": "Honeypots", "category": "Cybersecurity", "q": "topic:honeypot"},
+    {"label": "Tezos tools", "category": "Tezos", "q": "topic:tezos"},
+    {"label": "Tezos smart contracts", "category": "Tezos", "q": "smartpy OR ligo OR michelson in:name,description,topics"},
+    {"label": "Generative art libraries", "category": "Generative art", "q": "topic:generative-art"},
+    {"label": "Creative coding", "category": "Generative art", "q": "topic:creative-coding"},
+    {"label": "Browser game engines (JS)", "category": "Browser games", "q": "topic:game-engine language:JavaScript"},
+    {"label": "Browser game engines (TS)", "category": "Browser games", "q": "topic:game-engine language:TypeScript"},
+    {"label": "Blockchain indexers", "category": "Web3 infrastructure", "q": "topic:blockchain topic:indexer"},
+    {"label": "Smart contract security", "category": "Web3 infrastructure", "q": "topic:smart-contracts topic:security"}
+  ],
+  "limits": {
+    "max_github_requests": 150,
+    "max_tracked": 60,
+    "search_results_per_query": 10,
+    "min_stars": 25,
+    "active_days": 90,
+    "discovery_window_days": 90,
+    "emerging_created_days": 365,
+    "new_review_items_per_run": 8,
+    "review_queue_cap": 25,
+    "missing_runs_before_gone": 2,
+    "quiet_after_days": 180,
+    "star_jump_min": 50,
+    "star_jump_pct": 5
+  },
+  "deny_words": [
+    "seed phrase", "12-word", "24-word", "private key finder", "wallet drainer", "drainer",
+    "balance checker", "brute force wallet", "cracked", "crack", "keygen", "free nitro",
+    "airdrop claim", "sniper bot", "mev bot", "rat", "stealer", "grabber", "honeypot data", "honeypot logs"
+  ],
+  "weekly_summary_weekday": 0
+}

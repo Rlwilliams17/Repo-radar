@@ -1,0 +1,98 @@
+name: Repo Radar
+# Stdlib Python, no AI calls, free GitHub-hosted minutes. Only reads and writes radar/.
+# Scheduled runs do nothing unless repository variable RADAR_ENABLED is 'true' (off by default).
+# Anything not on main (pull requests, branch dispatches) is forced to a dry run: no writes, no Slack.
+on:
+  schedule:
+    - cron: '17 11 * * *'   # about 6:17 AM ET in winter, 7:17 AM ET in summer; inert until RADAR_ENABLED=true
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'dry-run reads GitHub only. full saves history, syncs Airtable and posts to Slack when needed.'
+        type: choice
+        options: [dry-run, full]
+        default: dry-run
+      slack:
+        description: 'Slack: auto (only when something needs you), always, never'
+        type: choice
+        options: [auto, always, never]
+        default: auto
+  pull_request:
+    paths: ['radar/**', '.github/workflows/radar.yml']
+permissions:
+  contents: write
+concurrency:
+  group: repo-radar
+  cancel-in-progress: false
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - id: gate
+        run: |
+          run=true; mode=dry-run
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            mode=full
+            [ "${{ vars.RADAR_ENABLED }}" = "true" ] || run=false
+          fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then mode="${{ inputs.mode }}"; fi
+          if [ "${{ github.ref }}" != "refs/heads/main" ]; then mode=dry-run; fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "Radar: run=$run mode=$mode event=${{ github.event_name }}"
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.run == 'true'
+        with:
+          python-version: '3.12'
+      - name: Tests (offline, fake GitHub)
+        if: steps.gate.outputs.run == 'true'
+        run: python -m unittest discover -s radar/tests -t . -v
+      - name: Run radar
+        id: radar
+        if: steps.gate.outputs.run == 'true'
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RADAR_AIRTABLE_TOKEN: ${{ secrets.RADAR_AIRTABLE_TOKEN }}
+          RADAR_AIRTABLE_BASE: ${{ vars.RADAR_AIRTABLE_BASE }}
+          RADAR_AIRTABLE_TABLE: ${{ vars.RADAR_AIRTABLE_TABLE }}
+          RADAR_SLACK_WEBHOOK_URL: ${{ secrets.RADAR_SLACK_WEBHOOK_URL }}
+          MODE: ${{ steps.gate.outputs.mode }}
+          SLACK_MODE: ${{ inputs.slack || 'auto' }}
+        run: |
+          args="--slack $SLACK_MODE"
+          if [ "$MODE" != "full" ]; then args="$args --dry-run"; fi
+          python -m radar.run $args
+      - name: Refuse to save if any history line was removed
+        if: steps.gate.outputs.run == 'true' && steps.gate.outputs.mode == 'full'
+        run: |
+          removed=$(git diff --numstat -- radar/data/history radar/data/events.jsonl radar/data/runs.jsonl | awk '{s+=$2} END {print s+0}')
+          echo "History lines removed: $removed"
+          [ "$removed" = "0" ]
+      - name: Save state and history
+        if: steps.gate.outputs.run == 'true' && steps.gate.outputs.mode == 'full'
+        run: |
+          git config user.name "repo-radar-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add radar/data
+          git diff --cached --quiet || git commit -q -m "Repo Radar $(TZ=America/New_York date '+%Y-%m-%d %H:%M ET')"
+          git pull --rebase -q || true
+          git push
+      - name: Summary (readable on phone)
+        if: always() && steps.gate.outputs.run == 'true'
+        run: |
+          { echo '### Repo Radar (${{ steps.gate.outputs.mode }})'; echo '```'; cat radar/output/report.txt 2>/dev/null || echo 'No report produced.'; echo '```'
+            echo '<details><summary>Health</summary>'; echo; echo '```json'; cat radar/output/health.json 2>/dev/null; echo '```'; echo '</details>'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.gate.outputs.run == 'true'
+        with:
+          name: repo-radar-${{ github.run_id }}
+          path: radar/output/
+          retention-days: 30
+          if-no-files-found: warn
+      - name: Fail the job if the radar failed
+        if: steps.radar.outcome == 'failure'
+        run: exit 1
